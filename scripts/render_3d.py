@@ -210,13 +210,14 @@ def render_scene(scene, idx):
     bpy.context.scene.world=world; world.color=(.018,.025,.045)
     scene_bpy=bpy.context.scene
     scene_bpy.render.engine='BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items.keys() else 'BLENDER_EEVEE'
-    scene_bpy.eevee.taa_render_samples=8 if hasattr(scene_bpy,'eevee') else 8
+    if hasattr(scene_bpy,'eevee'):
+        scene_bpy.eevee.taa_render_samples=8
     scene_bpy.render.resolution_x=W; scene_bpy.render.resolution_y=H; scene_bpy.render.resolution_percentage=100
     scene_bpy.render.fps=FPS; scene_bpy.frame_start=1; scene_bpy.frame_end=FRAMES
     scene_bpy.render.image_settings.file_format='FFMPEG'
     scene_bpy.render.ffmpeg.format='MPEG4'; scene_bpy.render.ffmpeg.codec='H264'
     scene_bpy.render.ffmpeg.constant_rate_factor='MEDIUM'; scene_bpy.render.ffmpeg.ffmpeg_preset='REALTIME'
-    scene_bpy.render.filepath=os.path.join(OUT,f"scene_{idx:02d}_")
+    scene_bpy.render.filepath=os.path.join(OUT,f"scene_{idx:02d}.mp4")
     scene_bpy.view_settings.view_transform='Standard'
     scene_bpy.display.shading.light='STUDIO'
     scene_bpy.camera=cam
