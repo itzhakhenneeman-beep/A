@@ -1,0 +1,41 @@
+name: Render the 5-minute film
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "film/**"
+      - "scripts/**"
+      - "requirements.txt"
+      - ".github/workflows/render-film.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Install system tools and Hebrew fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+      - name: Render film
+        run: python scripts/render.py
+      - name: Upload finished MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: the-recording-2314-film
+          path: output/the-recording-2314.mp4
+          if-no-files-found: error
+          retention-days: 30
