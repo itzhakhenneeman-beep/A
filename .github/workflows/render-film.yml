@@ -19,10 +19,10 @@ jobs:
     steps:
       - name: Check out project
         uses: actions/checkout@v4
-      - name: Install system tools and Hebrew fonts
+      - name: Install system tools, Blender runtime libraries and Hebrew fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg blender fonts-noto-core fonts-noto-extra
+          sudo apt-get install -y ffmpeg blender libegl1 libgl1 libxrender1 libxext6 libxi6 libxfixes3 libxkbcommon0 libsm6 fonts-noto-core fonts-noto-extra
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
