@@ -1,6 +1,6 @@
 # Blender background renderer: stylized original 3D family-animation look.
 # Each 15-second scene is a real animated 3D set with articulated characters.
-import bpy, math, os, json, random
+import bpy, math, os, json, random, subprocess
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -214,16 +214,24 @@ def render_scene(scene, idx):
         scene_bpy.eevee.taa_render_samples=8
     scene_bpy.render.resolution_x=W; scene_bpy.render.resolution_y=H; scene_bpy.render.resolution_percentage=100
     scene_bpy.render.fps=FPS; scene_bpy.frame_start=1; scene_bpy.frame_end=FRAMES
-    scene_bpy.render.image_settings.file_format='FFMPEG'
-    scene_bpy.render.ffmpeg.format='MPEG4'; scene_bpy.render.ffmpeg.codec='H264'
-    scene_bpy.render.ffmpeg.constant_rate_factor='MEDIUM'; scene_bpy.render.ffmpeg.ffmpeg_preset='REALTIME'
-    scene_bpy.render.filepath=os.path.join(OUT,f"scene_{idx:02d}.mp4")
+    # Blender 5 no longer exposes FFMPEG as an image file format. Render PNG frames,
+    # then encode the scene clip with the system FFmpeg binary.
+    scene_bpy.render.image_settings.file_format='PNG'
+    scene_bpy.render.image_settings.color_mode='RGB'
+    frame_prefix=os.path.join(OUT,f"scene_{idx:02d}_")
+    scene_bpy.render.filepath=frame_prefix
     scene_bpy.view_settings.view_transform='Standard'
     scene_bpy.display.shading.light='STUDIO'
     scene_bpy.camera=cam
     scene_bpy.frame_set(1)
     print("Rendering 3D animated scene",n,scene["title"],flush=True)
     bpy.ops.render.render(animation=True)
+    clip=os.path.join(OUT,f"scene_{idx:02d}.mp4")
+    subprocess.run([
+        "ffmpeg","-y","-hide_banner","-loglevel","error",
+        "-framerate",str(FPS),"-start_number","1","-i",frame_prefix+"%04d.png",
+        "-c:v","libx264","-preset","veryfast","-crf","22","-pix_fmt","yuv420p",clip
+    ],check=True)
     print("Finished 3D scene",n,flush=True)
 
 for i, scene in enumerate(DATA["scenes"]):
