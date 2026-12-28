@@ -141,27 +141,25 @@ def main():
     scenes=data["scenes"]
     if len(scenes)*DURATION != data["duration_seconds"]:
         raise ValueError("Scene count and target duration do not match.")
-    video_parts=[]; audio_parts=[]
+    # Render fully animated 3D scenes in Blender (not zoomed still images).
+    run(["blender","-b","--python",str(ROOT/"scripts/render_3d.py")])
+    video_parts=[WORK/f"scene_{i:02d}.mp4" for i in range(len(scenes))]
+    missing=[p for p in video_parts if not p.exists() or p.stat().st_size<10000]
+    if missing:
+        raise RuntimeError("Blender did not produce all 3D scene clips: "+", ".join(map(str,missing)))
+    audio_parts=[]
     for i,scene in enumerate(scenes):
-        print(f"Rendering scene {i+1}/{len(scenes)}: {scene['title']}")
-        poster=WORK/f"scene_{i:02d}.png"
-        make_poster(scene,i,len(scenes)).save(poster)
-        clip=WORK/f"video_{i:02d}.mp4"
-        # Slow, steady push-in gives each still a cinematic camera move.
-        run(["ffmpeg","-y","-loop","1","-i",str(poster),"-t",str(DURATION),"-vf",
-             f"zoompan=z='min(zoom+0.00018,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={DURATION*FPS}:s={W}x{H}:fps={FPS},format=yuv420p",
-             "-an","-c:v","libx264","-preset","ultrafast","-crf","21",str(clip)])
-        video_parts.append(clip)
+        print(f"Creating Hebrew narration {i+1}/{len(scenes)}: {scene['title']}")
         mp3=WORK/f"voice_{i:02d}.mp3"; wav=WORK/f"voice_{i:02d}.wav"
         asyncio.run(make_voice(scene["narration"],mp3))
         run(["ffmpeg","-y","-i",str(mp3),"-af",f"apad=pad_dur={DURATION},atrim=duration={DURATION}",
              "-ar","48000","-ac","2","-c:a","pcm_s16le",str(wav)])
         audio_parts.append(wav)
-    # Concatenate the 20 visual scenes without gaps.
+    # Concatenate the 20 fully rendered 3D animation clips without gaps.
     concat=WORK/"videos.txt"
     concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in video_parts),encoding="utf-8")
     silent_video=WORK/"picture.mp4"
-    run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c","copy",str(silent_video)])
+    run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-r",str(FPS),"-c:v","libx264","-preset","ultrafast","-crf","22","-pix_fmt","yuv420p",str(silent_video)])
     # Concatenate narration segments in exact scene order.
     alist=WORK/"audio.txt"
     alist.write_text("".join(f"file '{p.as_posix()}'\n" for p in audio_parts),encoding="utf-8")
